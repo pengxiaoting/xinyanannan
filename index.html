@@ -189,6 +189,110 @@ h1 {
   transform: rotate(-5deg);
 }
 
+/* 吃什么骰子 */
+.dice-box {
+  background: linear-gradient(135deg, #e1f5fe, #f3e5f5);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.dice-box:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+.dice-box:active {
+  transform: scale(0.98);
+}
+.dice-box .dice-emoji {
+  font-size: 2.2rem;
+  margin-bottom: 6px;
+  display: inline-block;
+  animation: shake 2s ease-in-out infinite;
+}
+@keyframes shake {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+.dice-box .dice-title {
+  color: #455a64;
+  font-size: 1rem;
+  font-weight: bold;
+}
+.dice-box .dice-sub {
+  color: #78909c;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+/* 骰子弹窗 */
+.dice-modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.dice-modal.show {
+  display: flex;
+}
+.dice-card {
+  background: white;
+  border-radius: 24px;
+  padding: 40px 32px;
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+  animation: popIn 0.4s ease;
+}
+.dice-card .dice-big {
+  font-size: 56px;
+  margin-bottom: 16px;
+}
+.dice-card .dice-rolling {
+  font-size: 1.5rem;
+  color: #37474f;
+  font-weight: bold;
+  min-height: 2.2rem;
+  margin-bottom: 8px;
+  transition: all 0.1s;
+}
+.dice-card .dice-cal {
+  color: #90a4ae;
+  font-size: 0.85rem;
+  margin-bottom: 24px;
+  min-height: 1.3rem;
+}
+.dice-card .dice-result-label {
+  display: inline-block;
+  background: #e8f5e9;
+  color: #2e7d32;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  margin-bottom: 20px;
+}
+.dice-close-btn {
+  background: #66bb6a;
+  color: white;
+  border: none;
+  padding: 12px 32px;
+  border-radius: 24px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.dice-close-btn:hover {
+  background: #4caf50;
+  transform: translateY(-2px);
+}
+
 .sleep-warning {
   display: none;
   position: fixed;
@@ -303,8 +407,26 @@ h1 {
     多喝水能促进代谢，皮肤也会变好哦～
   </div>
 
+  <!-- 吃什么骰子 -->
+  <div class="dice-box" onclick="rollDice()">
+    <div class="dice-emoji">🎲</div>
+    <div class="dice-title">今天吃什么？</div>
+    <div class="dice-sub">点我摇个健康低脂的</div>
+  </div>
+
   <div class="stamp" id="stamp">
     <div class="stamp-text">今日打卡完成 ✓</div>
+  </div>
+</div>
+
+<!-- 吃什么弹窗 -->
+<div class="dice-modal" id="diceModal">
+  <div class="dice-card">
+    <div class="dice-big">🎲</div>
+    <div class="dice-rolling" id="diceRollText">摇一摇...</div>
+    <div class="dice-cal" id="diceCalText"></div>
+    <div class="dice-result-label" id="diceLabel" style="display:none;">今日推荐</div>
+    <button class="dice-close-btn" onclick="closeDiceModal()">好，就吃这个！</button>
   </div>
 </div>
 
@@ -380,6 +502,57 @@ if (hour >= 23 || hour < 5) {
   setTimeout(() => {
     document.getElementById('sleepWarning').classList.add('show');
   }, 1500);
+}
+
+// 吃什么骰子
+const healthyFoods = [
+  { name: "鸡胸肉沙拉", cal: "≈ 280 kcal" },
+  { name: "全麦三明治", cal: "≈ 320 kcal" },
+  { name: "杂粮粥 + 蒸南瓜", cal: "≈ 250 kcal" },
+  { name: "无糖酸奶 + 蓝莓", cal: "≈ 180 kcal" },
+  { name: "凉拌黄瓜木耳", cal: "≈ 120 kcal" },
+  { name: "清蒸鱼 + 烫青菜", cal: "≈ 300 kcal" },
+  { name: "番茄蛋汤 + 糙米饭", cal: "≈ 350 kcal" },
+  { name: "煎豆腐 + 西兰花", cal: "≈ 260 kcal" },
+  { name: "燕麦牛奶", cal: "≈ 200 kcal" },
+  { name: "蒸红薯 + 水煮蛋", cal: "≈ 230 kcal" },
+  { name: "蔬菜卷饼", cal: "≈ 290 kcal" },
+  { name: "虾仁蒸蛋", cal: "≈ 180 kcal" },
+  { name: "绿豆汤 + 玉米", cal: "≈ 220 kcal" },
+  { name: "凉拌鸡丝", cal: "≈ 240 kcal" },
+  { name: "水煮蛋 + 小番茄", cal: "≈ 150 kcal" }
+];
+
+function rollDice() {
+  const modal = document.getElementById('diceModal');
+  const rollText = document.getElementById('diceRollText');
+  const calText = document.getElementById('diceCalText');
+  const label = document.getElementById('diceLabel');
+
+  modal.classList.add('show');
+  label.style.display = 'none';
+  calText.innerText = '';
+
+  let count = 0;
+  const maxRolls = 25;
+  const interval = setInterval(() => {
+    const randomIndex = Math.floor(Math.random() * healthyFoods.length);
+    rollText.innerText = healthyFoods[randomIndex].name;
+    rollText.style.transform = `scale(${1 + Math.random() * 0.1})`;
+    count++;
+    if (count >= maxRolls) {
+      clearInterval(interval);
+      const final = healthyFoods[Math.floor(Math.random() * healthyFoods.length)];
+      rollText.innerText = final.name;
+      rollText.style.transform = 'scale(1.1)';
+      calText.innerText = final.cal;
+      label.style.display = 'inline-block';
+    }
+  }, 80);
+}
+
+function closeDiceModal() {
+  document.getElementById('diceModal').classList.remove('show');
 }
 
 function closeSleepWarning() {
